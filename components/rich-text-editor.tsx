@@ -14,7 +14,16 @@ interface RichTextEditorProps {
 export function RichTextEditor({ content, onChange, placeholder }: RichTextEditorProps) {
   const editor = useEditor({
     extensions: [
-      StarterKit,
+      StarterKit.configure({
+        bulletList: {
+          keepMarks: true,
+          keepAttributes: false,
+        },
+        orderedList: {
+          keepMarks: true,
+          keepAttributes: false,
+        },
+      }),
       Placeholder.configure({
         placeholder: placeholder || 'Write your event description...',
       }),
@@ -25,7 +34,7 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
     },
     editorProps: {
       attributes: {
-        class: 'prose prose-sm max-w-none min-h-[200px] px-3 py-2 rounded-md border border-input bg-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
+        class: 'min-h-[200px] px-3 py-2 focus:outline-none',
       },
     },
   })
@@ -35,13 +44,16 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
   }
 
   return (
-    <div className="border border-input rounded-md">
+    <div className="border border-input rounded-md overflow-hidden">
       <div className="border-b border-input p-2 flex gap-1 flex-wrap bg-muted/30">
         <Button
           type="button"
           size="sm"
           variant={editor.isActive('bold') ? 'secondary' : 'ghost'}
-          onClick={() => editor.chain().focus().toggleBold().run()}
+          onClick={(e) => {
+            e.preventDefault()
+            editor.chain().focus().toggleBold().run()
+          }}
         >
           <strong>B</strong>
         </Button>
@@ -49,7 +61,10 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
           type="button"
           size="sm"
           variant={editor.isActive('italic') ? 'secondary' : 'ghost'}
-          onClick={() => editor.chain().focus().toggleItalic().run()}
+          onClick={(e) => {
+            e.preventDefault()
+            editor.chain().focus().toggleItalic().run()
+          }}
         >
           <em>I</em>
         </Button>
@@ -57,7 +72,10 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
           type="button"
           size="sm"
           variant={editor.isActive('bulletList') ? 'secondary' : 'ghost'}
-          onClick={() => editor.chain().focus().toggleBulletList().run()}
+          onClick={(e) => {
+            e.preventDefault()
+            editor.chain().focus().toggleBulletList().run()
+          }}
         >
           • List
         </Button>
@@ -65,7 +83,10 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
           type="button"
           size="sm"
           variant={editor.isActive('orderedList') ? 'secondary' : 'ghost'}
-          onClick={() => editor.chain().focus().toggleOrderedList().run()}
+          onClick={(e) => {
+            e.preventDefault()
+            editor.chain().focus().toggleOrderedList().run()
+          }}
         >
           1. List
         </Button>
@@ -73,7 +94,10 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
           type="button"
           size="sm"
           variant={editor.isActive('heading', { level: 2 }) ? 'secondary' : 'ghost'}
-          onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
+          onClick={(e) => {
+            e.preventDefault()
+            editor.chain().focus().toggleHeading({ level: 2 }).run()
+          }}
         >
           H2
         </Button>
@@ -81,12 +105,17 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
           type="button"
           size="sm"
           variant={editor.isActive('heading', { level: 3 }) ? 'secondary' : 'ghost'}
-          onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
+          onClick={(e) => {
+            e.preventDefault()
+            editor.chain().focus().toggleHeading({ level: 3 }).run()
+          }}
         >
           H3
         </Button>
       </div>
-      <EditorContent editor={editor} />
+      <div className="prose prose-sm max-w-none">
+        <EditorContent editor={editor} />
+      </div>
     </div>
   )
 }
