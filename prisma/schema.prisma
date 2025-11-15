@@ -1,0 +1,88 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Event {
+  id                String   @id @default(uuid())
+  editToken         String   @unique @default(uuid())
+  title             String
+  description       String   @db.Text
+  bannerImageUrl    String?
+  eventDate         DateTime
+  eventTime         String
+  location          String
+  guestLimit        Int?
+  collectEmail      Boolean  @default(false)
+  emailRequired     Boolean  @default(false)
+  collectPhone      Boolean  @default(false)
+  phoneRequired     Boolean  @default(false)
+  allowPlusOne      Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  customQuestions   CustomQuestion[]
+  rsvps             Rsvp[]
+
+  @@index([editToken])
+}
+
+model CustomQuestion {
+  id          String   @id @default(uuid())
+  eventId     String
+  questionText String
+  isRequired  Boolean  @default(false)
+  order       Int
+  createdAt   DateTime @default(now())
+
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  answers     RsvpAnswer[]
+
+  @@index([eventId])
+}
+
+enum RsvpResponse {
+  YES
+  NO
+  MAYBE
+}
+
+model Rsvp {
+  id          String       @id @default(uuid())
+  eventId     String
+  editToken   String       @unique @default(uuid())
+  guestName   String
+  guestEmail  String?
+  guestPhone  String?
+  response    RsvpResponse
+  plusOneCount Int         @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  event       Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  answers     RsvpAnswer[]
+
+  @@index([eventId])
+  @@index([editToken])
+}
+
+model RsvpAnswer {
+  id          String   @id @default(uuid())
+  rsvpId      String
+  questionId  String
+  answerText  String   @db.Text
+  createdAt   DateTime @default(now())
+
+  rsvp        Rsvp     @relation(fields: [rsvpId], references: [id], onDelete: Cascade)
+  question    CustomQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([rsvpId])
+  @@index([questionId])
+}
