@@ -77,8 +77,8 @@ export async function PUT(
     // Check if guest limit is reached (excluding current RSVP)
     if (rsvp.event.guestLimit) {
       const currentGuestCount = rsvp.event.rsvps
-        .filter((r) => r.id !== params.id)
-        .reduce((sum, r) => {
+        .filter((r: any) => r.id !== params.id)
+        .reduce((sum: number, r: any) => {
           if (r.response === 'YES' || r.response === 'MAYBE') {
             return sum + 1 + r.plusOneCount;
           }

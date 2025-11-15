@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
 
     // Check if guest limit is reached
     if (event.guestLimit) {
-      const currentGuestCount = event.rsvps.reduce((sum, r) => {
+      const currentGuestCount = event.rsvps.reduce((sum: number, r: any) => {
         if (r.response === 'YES' || r.response === 'MAYBE') {
           return sum + 1 + r.plusOneCount;
         }

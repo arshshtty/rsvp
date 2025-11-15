@@ -38,16 +38,16 @@ export async function GET(
     // Calculate stats
     const stats = {
       totalRsvps: rsvps.length,
-      yesCount: rsvps.filter((r) => r.response === 'YES').length,
-      noCount: rsvps.filter((r) => r.response === 'NO').length,
-      maybeCount: rsvps.filter((r) => r.response === 'MAYBE').length,
-      totalGuests: rsvps.reduce((sum, r) => {
+      yesCount: rsvps.filter((r: any) => r.response === 'YES').length,
+      noCount: rsvps.filter((r: any) => r.response === 'NO').length,
+      maybeCount: rsvps.filter((r: any) => r.response === 'MAYBE').length,
+      totalGuests: rsvps.reduce((sum: number, r: any) => {
         if (r.response === 'YES' || r.response === 'MAYBE') {
           return sum + 1 + r.plusOneCount;
         }
         return sum;
       }, 0),
-      rsvps: rsvps.map((rsvp) => ({
+      rsvps: rsvps.map((rsvp: any) => ({
         id: rsvp.id,
         guestName: rsvp.guestName,
         guestEmail: rsvp.guestEmail,
@@ -55,7 +55,7 @@ export async function GET(
         response: rsvp.response,
         plusOneCount: rsvp.plusOneCount,
         createdAt: rsvp.createdAt,
-        answers: rsvp.answers.map((a) => ({
+        answers: rsvp.answers.map((a: any) => ({
           question: a.question.questionText,
           answer: a.answerText,
         })),
