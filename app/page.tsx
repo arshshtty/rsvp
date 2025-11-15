@@ -1,317 +1,178 @@
-'use client'
-
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { RichTextEditor } from '@/components/rich-text-editor'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 export default function HomePage() {
-  const router = useRouter()
-  const [loading, setLoading] = useState(false)
-  const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    bannerImageUrl: '',
-    eventDate: '',
-    eventTime: '',
-    location: '',
-    guestLimit: '',
-    collectEmail: false,
-    emailRequired: false,
-    collectPhone: false,
-    phoneRequired: false,
-    allowPlusOne: false,
-    organizerEmail: '',
-  })
-  const [customQuestions, setCustomQuestions] = useState<Array<{ questionText: string; isRequired: boolean }>>([])
-  const [uploadingImage, setUploadingImage] = useState(false)
-
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-
-    setUploadingImage(true)
-    try {
-      // Get presigned URL
-      const urlResponse = await fetch('/api/upload-url', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fileType: file.type }),
-      })
-      const { uploadUrl, fileUrl } = await urlResponse.json()
-
-      // Upload file to S3
-      await fetch(uploadUrl, {
-        method: 'PUT',
-        body: file,
-        headers: { 'Content-Type': file.type },
-      })
-
-      setFormData({ ...formData, bannerImageUrl: fileUrl })
-    } catch (error) {
-      console.error('Failed to upload image:', error)
-      alert('Failed to upload image. Please try again.')
-    } finally {
-      setUploadingImage(false)
-    }
-  }
-
-  const addCustomQuestion = () => {
-    setCustomQuestions([...customQuestions, { questionText: '', isRequired: false }])
-  }
-
-  const updateCustomQuestion = (index: number, field: string, value: any) => {
-    const updated = [...customQuestions]
-    updated[index] = { ...updated[index], [field]: value }
-    setCustomQuestions(updated)
-  }
-
-  const removeCustomQuestion = (index: number) => {
-    setCustomQuestions(customQuestions.filter((_, i) => i !== index))
-  }
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoading(true)
-
-    try {
-      const response = await fetch('/api/events', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...formData,
-          customQuestions: customQuestions.filter(q => q.questionText.trim()),
-        }),
-      })
-
-      if (!response.ok) {
-        throw new Error('Failed to create event')
-      }
-
-      const { editUrl } = await response.json()
-      router.push(editUrl)
-    } catch (error) {
-      console.error('Error creating event:', error)
-      alert('Failed to create event. Please try again.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
   return (
-    <div className="min-h-screen bg-background py-12 px-4">
-      <div className="max-w-3xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold mb-2">Create RSVP Event</h1>
-          <p className="text-muted-foreground">Set up your event and collect RSVPs from your guests</p>
-        </div>
-
-        <form onSubmit={handleSubmit}>
-          <Card className="mb-6">
-            <CardHeader>
-              <CardTitle>Event Details</CardTitle>
-              <CardDescription>Basic information about your event</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <Label htmlFor="title">Event Title *</Label>
-                <Input
-                  id="title"
-                  value={formData.title}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  required
-                  placeholder="Summer BBQ Party"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="description">Event Description *</Label>
-                <RichTextEditor
-                  content={formData.description}
-                  onChange={(content) => setFormData({ ...formData, description: content })}
-                  placeholder="Describe your event..."
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="banner">Banner Image (optional)</Label>
-                <Input
-                  id="banner"
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageUpload}
-                  disabled={uploadingImage}
-                />
-                {uploadingImage && <p className="text-sm text-muted-foreground mt-1">Uploading...</p>}
-                {formData.bannerImageUrl && (
-                  <img src={formData.bannerImageUrl} alt="Banner" className="mt-2 max-h-40 rounded-md" />
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="eventDate">Event Date *</Label>
-                  <Input
-                    id="eventDate"
-                    type="date"
-                    value={formData.eventDate}
-                    onChange={(e) => setFormData({ ...formData, eventDate: e.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="eventTime">Event Time *</Label>
-                  <Input
-                    id="eventTime"
-                    type="time"
-                    value={formData.eventTime}
-                    onChange={(e) => setFormData({ ...formData, eventTime: e.target.value })}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <Label htmlFor="location">Location *</Label>
-                <Input
-                  id="location"
-                  value={formData.location}
-                  onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                  required
-                  placeholder="123 Main St, City, State"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="guestLimit">Guest Limit (optional)</Label>
-                <Input
-                  id="guestLimit"
-                  type="number"
-                  min="1"
-                  value={formData.guestLimit}
-                  onChange={(e) => setFormData({ ...formData, guestLimit: e.target.value })}
-                  placeholder="Leave empty for no limit"
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="mb-6">
-            <CardHeader>
-              <CardTitle>Guest Information Collection</CardTitle>
-              <CardDescription>Choose what information to collect from guests</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="collectEmail"
-                  checked={formData.collectEmail}
-                  onCheckedChange={(checked) => setFormData({ ...formData, collectEmail: !!checked, emailRequired: !!checked && formData.emailRequired })}
-                />
-                <Label htmlFor="collectEmail" className="cursor-pointer">Collect email addresses</Label>
-              </div>
-
-              {formData.collectEmail && (
-                <div className="ml-6 flex items-center space-x-2">
-                  <Checkbox
-                    id="emailRequired"
-                    checked={formData.emailRequired}
-                    onCheckedChange={(checked) => setFormData({ ...formData, emailRequired: !!checked })}
-                  />
-                  <Label htmlFor="emailRequired" className="cursor-pointer">Email required</Label>
-                </div>
-              )}
-
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="collectPhone"
-                  checked={formData.collectPhone}
-                  onCheckedChange={(checked) => setFormData({ ...formData, collectPhone: !!checked, phoneRequired: !!checked && formData.phoneRequired })}
-                />
-                <Label htmlFor="collectPhone" className="cursor-pointer">Collect phone numbers</Label>
-              </div>
-
-              {formData.collectPhone && (
-                <div className="ml-6 flex items-center space-x-2">
-                  <Checkbox
-                    id="phoneRequired"
-                    checked={formData.phoneRequired}
-                    onCheckedChange={(checked) => setFormData({ ...formData, phoneRequired: !!checked })}
-                  />
-                  <Label htmlFor="phoneRequired" className="cursor-pointer">Phone required</Label>
-                </div>
-              )}
-
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="allowPlusOne"
-                  checked={formData.allowPlusOne}
-                  onCheckedChange={(checked) => setFormData({ ...formData, allowPlusOne: !!checked })}
-                />
-                <Label htmlFor="allowPlusOne" className="cursor-pointer">Allow plus-ones</Label>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="mb-6">
-            <CardHeader>
-              <CardTitle>Custom Questions</CardTitle>
-              <CardDescription>Add custom questions for your guests (e.g., dietary requirements)</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {customQuestions.map((question, index) => (
-                <div key={index} className="flex gap-2 items-start p-4 border rounded-md">
-                  <div className="flex-1 space-y-2">
-                    <Input
-                      value={question.questionText}
-                      onChange={(e) => updateCustomQuestion(index, 'questionText', e.target.value)}
-                      placeholder="Question text"
-                    />
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        checked={question.isRequired}
-                        onCheckedChange={(checked) => updateCustomQuestion(index, 'isRequired', !!checked)}
-                      />
-                      <Label className="cursor-pointer">Required</Label>
-                    </div>
-                  </div>
-                  <Button type="button" variant="destructive" size="sm" onClick={() => removeCustomQuestion(index)}>
-                    Remove
-                  </Button>
-                </div>
-              ))}
-              <Button type="button" variant="outline" onClick={addCustomQuestion}>
-                + Add Question
+    <div className="min-h-screen bg-background">
+      {/* Hero Section */}
+      <section className="px-4 py-20 md:py-32">
+        <div className="max-w-4xl mx-auto">
+          <h1 className="text-5xl md:text-6xl font-bold mb-6 leading-tight">
+            Create beautiful event RSVPs in minutes
+          </h1>
+          <p className="text-xl text-muted-foreground mb-8 max-w-2xl">
+            No signup required. Create an event, share the link, and track your guests.
+            Simple, fast, and free.
+          </p>
+          <div className="flex gap-4">
+            <Link href="/create">
+              <Button size="lg" className="text-lg px-8">
+                Create Event
               </Button>
-            </CardContent>
-          </Card>
+            </Link>
+          </div>
+        </div>
+      </section>
 
-          <Card className="mb-6">
-            <CardHeader>
-              <CardTitle>Organizer Email</CardTitle>
-              <CardDescription>We'll send you the event management link</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Label htmlFor="organizerEmail">Email Address (optional)</Label>
-              <Input
-                id="organizerEmail"
-                type="email"
-                value={formData.organizerEmail}
-                onChange={(e) => setFormData({ ...formData, organizerEmail: e.target.value })}
-                placeholder="your@email.com"
-              />
-            </CardContent>
-          </Card>
+      {/* Features Grid */}
+      <section className="px-4 py-16 bg-muted/30">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-3xl font-bold mb-12 text-center">Everything you need</h2>
+          <div className="grid md:grid-cols-3 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>No Login Required</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground">
+                  Create events instantly. Get a unique management link sent to your email.
+                  No passwords, no accounts.
+                </p>
+              </CardContent>
+            </Card>
 
-          <Button type="submit" size="lg" className="w-full" disabled={loading}>
-            {loading ? 'Creating Event...' : 'Create Event'}
-          </Button>
-        </form>
-      </div>
+            <Card>
+              <CardHeader>
+                <CardTitle>Custom Questions</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground">
+                  Ask anything: dietary requirements, song requests, t-shirt sizes.
+                  Make each event unique.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Guest Management</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground">
+                  Set limits, allow plus-ones, collect emails and phone numbers.
+                  Full control over your guest list.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Rich Event Pages</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground">
+                  Add banner images, format descriptions with rich text, and showcase
+                  all the important details.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Email Notifications</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground">
+                  Guests get confirmation emails. Update your event and everyone
+                  gets notified automatically.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Edit Anytime</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground">
+                  Both organizers and guests can update their information using
+                  unique edit links.
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works */}
+      <section className="px-4 py-16">
+        <div className="max-w-4xl mx-auto">
+          <h2 className="text-3xl font-bold mb-12 text-center">How it works</h2>
+          <div className="space-y-8">
+            <div className="flex gap-6 items-start">
+              <div className="flex-shrink-0 w-12 h-12 bg-primary text-primary-foreground rounded-full flex items-center justify-center font-bold text-lg">
+                1
+              </div>
+              <div>
+                <h3 className="text-xl font-semibold mb-2">Create your event</h3>
+                <p className="text-muted-foreground">
+                  Fill in the details: title, date, location, and any custom questions.
+                  Add a banner image to make it stand out.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex gap-6 items-start">
+              <div className="flex-shrink-0 w-12 h-12 bg-primary text-primary-foreground rounded-full flex items-center justify-center font-bold text-lg">
+                2
+              </div>
+              <div>
+                <h3 className="text-xl font-semibold mb-2">Share the link</h3>
+                <p className="text-muted-foreground">
+                  Get a unique URL for your event. Share it with your guests via email,
+                  social media, or however you like.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex gap-6 items-start">
+              <div className="flex-shrink-0 w-12 h-12 bg-primary text-primary-foreground rounded-full flex items-center justify-center font-bold text-lg">
+                3
+              </div>
+              <div>
+                <h3 className="text-xl font-semibold mb-2">Track responses</h3>
+                <p className="text-muted-foreground">
+                  Watch RSVPs roll in on your dashboard. See who's coming, who's bringing
+                  a plus-one, and all their answers.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="px-4 py-20 bg-muted/30">
+        <div className="max-w-2xl mx-auto text-center">
+          <h2 className="text-4xl font-bold mb-4">Ready to get started?</h2>
+          <p className="text-xl text-muted-foreground mb-8">
+            Create your first event in less than 2 minutes
+          </p>
+          <Link href="/create">
+            <Button size="lg" className="text-lg px-8">
+              Create Event
+            </Button>
+          </Link>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="px-4 py-8 border-t">
+        <div className="max-w-6xl mx-auto text-center text-muted-foreground text-sm">
+          <p>Simple event RSVP management • No signup required</p>
+        </div>
+      </footer>
     </div>
   )
 }
