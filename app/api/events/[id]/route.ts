@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { sendGuestEventUpdateEmail } from '@/lib/email';
+import { generateUniqueSlug } from '@/lib/slug';
 
 export async function GET(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
-    const event = await db.event.findUnique({
+    // Try finding by ID first (UUID format check could be here, but findUnique returns null if not found)
+    let event = await db.event.findUnique({
       where: { id: params.id },
       include: {
         customQuestions: {
@@ -15,6 +17,18 @@ export async function GET(
         },
       },
     });
+
+    // If not found by ID, try finding by slug
+    if (!event) {
+      event = await db.event.findUnique({
+        where: { slug: params.id },
+        include: {
+          customQuestions: {
+            orderBy: { order: 'asc' },
+          },
+        },
+      });
+    }
 
     if (!event) {
       return NextResponse.json({ error: 'Event not found' }, { status: 404 });
@@ -51,11 +65,21 @@ export async function PUT(
       return NextResponse.json({ error: 'Invalid edit token' }, { status: 403 });
     }
 
+    // Handle slug update if provided
+    let slug = event.slug;
+    if (updateData.slug && updateData.slug !== event.slug) {
+      slug = await generateUniqueSlug(updateData.title || event.title, updateData.slug);
+    } else if (!event.slug && updateData.title) {
+      // Backfill slug if missing (should not happen with new logic but safe)
+      slug = await generateUniqueSlug(updateData.title);
+    }
+
     // Update event
     const updatedEvent = await db.event.update({
       where: { id: params.id },
       data: {
         title: updateData.title,
+        slug,
         description: updateData.description,
         bannerImageUrl: updateData.bannerImageUrl,
         eventDate: updateData.eventDate ? new Date(updateData.eventDate) : undefined,
@@ -67,6 +91,7 @@ export async function PUT(
         collectPhone: updateData.collectPhone,
         phoneRequired: updateData.phoneRequired,
         allowPlusOne: updateData.allowPlusOne,
+        collectDietary: updateData.collectDietary,
       },
     });
 
@@ -112,7 +137,7 @@ export async function PUT(
       }
     }
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, slug });
   } catch (error) {
     console.error('Error updating event:', error);
     return NextResponse.json(
