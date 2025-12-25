@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { RichTextEditor } from '@/components/rich-text-editor'
+import { QRCode } from '@/components/ui/qr-code'
 import { format } from 'date-fns'
 
 export default function EventEditPage() {
@@ -25,7 +26,10 @@ export default function EventEditPage() {
   const [customQuestions, setCustomQuestions] = useState<any[]>([])
   const [uploadingImage, setUploadingImage] = useState(false)
 
-  const publicUrl = `${window.location.origin}/event/${eventId}`
+  // Use slug if available for the public URL, otherwise ID
+  const publicUrl = event?.slug
+    ? `${window.location.origin}/event/${event.slug}`
+    : `${window.location.origin}/event/${eventId}`
 
   useEffect(() => {
     loadEventData()
@@ -60,6 +64,8 @@ export default function EventEditPage() {
         collectPhone: eventData.collectPhone,
         phoneRequired: eventData.phoneRequired,
         allowPlusOne: eventData.allowPlusOne,
+        collectDietary: eventData.collectDietary,
+        slug: eventData.slug || '',
       })
       setCustomQuestions(eventData.customQuestions || [])
     } catch (error) {
@@ -165,18 +171,35 @@ export default function EventEditPage() {
 
         {activeTab === 'stats' && stats && (
           <div className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Share Event</CardTitle>
-                <CardDescription>Share this link with your guests</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex gap-2">
-                  <Input value={publicUrl} readOnly />
-                  <Button onClick={() => copyToClipboard(publicUrl)}>Copy</Button>
-                </div>
-              </CardContent>
-            </Card>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Share Event</CardTitle>
+                  <CardDescription>Share this link with your guests</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex gap-2 mb-4">
+                    <Input value={publicUrl} readOnly />
+                    <Button onClick={() => copyToClipboard(publicUrl)}>Copy</Button>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    This is the public link for your guests to RSVP.
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>QR Code</CardTitle>
+                  <CardDescription>Download or print this code</CardDescription>
+                </CardHeader>
+                <CardContent className="flex justify-center">
+                  <div className="bg-white p-4 rounded-lg shadow-sm border">
+                    <QRCode value={publicUrl} />
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <Card>
@@ -233,6 +256,11 @@ export default function EventEditPage() {
                       {rsvp.plusOneCount > 0 && (
                         <p className="text-sm text-muted-foreground">Plus {rsvp.plusOneCount}</p>
                       )}
+                      {rsvp.dietaryRequirements && (
+                        <p className="text-sm mt-1 text-amber-600">
+                          <span className="font-medium">Dietary:</span> {rsvp.dietaryRequirements}
+                        </p>
+                      )}
                       {rsvp.answers.length > 0 && (
                         <div className="mt-2 space-y-1">
                           {rsvp.answers.map((answer: any, idx: number) => (
@@ -267,6 +295,19 @@ export default function EventEditPage() {
                     value={formData.title}
                     onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   />
+                </div>
+
+                <div>
+                  <Label htmlFor="slug">Custom Link</Label>
+                  <div className="flex items-center gap-2">
+                    <span className="text-muted-foreground text-sm">/event/</span>
+                    <Input
+                      id="slug"
+                      value={formData.slug}
+                      onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
+                      placeholder="my-event-name"
+                    />
+                  </div>
                 </div>
 
                 <div>
@@ -385,6 +426,15 @@ export default function EventEditPage() {
                     onCheckedChange={(checked) => setFormData({ ...formData, allowPlusOne: !!checked })}
                   />
                   <Label htmlFor="allowPlusOne" className="cursor-pointer">Allow plus-ones</Label>
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="collectDietary"
+                    checked={formData.collectDietary}
+                    onCheckedChange={(checked) => setFormData({ ...formData, collectDietary: !!checked })}
+                  />
+                  <Label htmlFor="collectDietary" className="cursor-pointer">Collect dietary requirements</Label>
                 </div>
               </CardContent>
             </Card>

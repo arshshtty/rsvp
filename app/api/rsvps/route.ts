@@ -13,6 +13,7 @@ export async function POST(request: NextRequest) {
       response,
       plusOneCount,
       answers,
+      dietaryRequirements,
     } = body;
 
     // Validate required fields
@@ -78,7 +79,8 @@ export async function POST(request: NextRequest) {
         guestName,
         guestEmail: guestEmail || null,
         guestPhone: guestPhone || null,
-        response: response.toUpperCase(),
+        dietaryRequirements: dietaryRequirements || null,
+        response: response.toUpperCase(), // Enum removed, now string, keeping uppercase convention
         plusOneCount: plusOneCount || 0,
         answers: {
           create: answers?.map((a: any) => ({

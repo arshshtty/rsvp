@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { sendOrganizerEventCreatedEmail } from '@/lib/email';
+import { generateUniqueSlug } from '@/lib/slug';
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const {
       title,
+      slug: requestedSlug,
       description,
       bannerImageUrl,
       eventDate,
@@ -18,6 +20,7 @@ export async function POST(request: NextRequest) {
       collectPhone,
       phoneRequired,
       allowPlusOne,
+      collectDietary,
       customQuestions,
       organizerEmail,
     } = body;
@@ -30,10 +33,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Generate unique slug
+    const slug = await generateUniqueSlug(title, requestedSlug);
+
     // Create event
     const event = await db.event.create({
       data: {
         title,
+        slug,
         description,
         bannerImageUrl,
         eventDate: new Date(eventDate),
@@ -45,6 +52,7 @@ export async function POST(request: NextRequest) {
         collectPhone: collectPhone || false,
         phoneRequired: phoneRequired || false,
         allowPlusOne: allowPlusOne || false,
+        collectDietary: collectDietary || false,
         customQuestions: {
           create: customQuestions?.map((q: any, index: number) => ({
             questionText: q.questionText,
@@ -71,7 +79,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       eventId: event.id,
       editToken: event.editToken,
-      publicUrl: `${process.env.NEXT_PUBLIC_APP_URL}/event/${event.id}`,
+      slug: event.slug,
+      publicUrl: `${process.env.NEXT_PUBLIC_APP_URL}/event/${event.slug}`,
       editUrl: `${process.env.NEXT_PUBLIC_APP_URL}/event/${event.id}/edit?token=${event.editToken}`,
     });
   } catch (error) {

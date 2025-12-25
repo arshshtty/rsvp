@@ -26,6 +26,7 @@ export default function EventRsvpPage() {
     guestPhone: '',
     response: 'YES',
     plusOneCount: 0,
+    dietaryRequirements: '',
     answers: [] as Array<{ questionId: string; answerText: string }>,
   })
 
@@ -101,12 +102,13 @@ export default function EventRsvpPage() {
 
     setSubmitting(true)
     try {
+      // If we are on a slug URL, we need to send the actual event ID, not the slug
       const response = await fetch('/api/rsvps', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...formData,
-          eventId,
+          eventId: event.id, // Use the ID from the loaded event object
         }),
       })
 
@@ -277,6 +279,18 @@ export default function EventRsvpPage() {
                       <option value="3">+3 guests</option>
                       <option value="4">+4 guests</option>
                     </Select>
+                  </div>
+                )}
+
+                {event.collectDietary && (formData.response === 'YES' || formData.response === 'MAYBE') && (
+                  <div>
+                    <Label htmlFor="dietaryRequirements">Dietary Requirements</Label>
+                    <Textarea
+                      id="dietaryRequirements"
+                      value={formData.dietaryRequirements}
+                      onChange={(e) => setFormData({ ...formData, dietaryRequirements: e.target.value })}
+                      placeholder="Vegetarian, gluten-free, allergies, etc."
+                    />
                   </div>
                 )}
 

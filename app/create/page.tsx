@@ -26,7 +26,9 @@ export default function CreateEventPage() {
     collectPhone: false,
     phoneRequired: false,
     allowPlusOne: false,
+    collectDietary: false,
     organizerEmail: '',
+    slug: '',
   })
   const [customQuestions, setCustomQuestions] = useState<Array<{ questionText: string; isRequired: boolean }>>([])
   const [uploadingImage, setUploadingImage] = useState(false)
@@ -130,6 +132,20 @@ export default function CreateEventPage() {
                   required
                   placeholder="Summer BBQ Party"
                 />
+              </div>
+
+              <div>
+                <Label htmlFor="slug">Custom Link (optional)</Label>
+                <div className="flex items-center gap-2">
+                  <span className="text-muted-foreground text-sm">/event/</span>
+                  <Input
+                    id="slug"
+                    value={formData.slug}
+                    onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
+                    placeholder="my-event-name"
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">Leave empty to auto-generate from title</p>
               </div>
 
               <div>
@@ -257,6 +273,15 @@ export default function CreateEventPage() {
                   onCheckedChange={(checked) => setFormData({ ...formData, allowPlusOne: !!checked })}
                 />
                 <Label htmlFor="allowPlusOne" className="cursor-pointer">Allow plus-ones</Label>
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="collectDietary"
+                  checked={formData.collectDietary}
+                  onCheckedChange={(checked) => setFormData({ ...formData, collectDietary: !!checked })}
+                />
+                <Label htmlFor="collectDietary" className="cursor-pointer">Collect dietary requirements</Label>
               </div>
             </CardContent>
           </Card>

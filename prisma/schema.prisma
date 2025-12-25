@@ -14,6 +14,7 @@ model Event {
   id                String   @id @default(uuid())
   editToken         String   @unique @default(uuid())
   title             String
+  slug              String   @unique
   description       String   @db.Text
   bannerImageUrl    String?
   eventDate         DateTime
@@ -25,6 +26,7 @@ model Event {
   collectPhone      Boolean  @default(false)
   phoneRequired     Boolean  @default(false)
   allowPlusOne      Boolean  @default(false)
+  collectDietary    Boolean  @default(false)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
@@ -32,6 +34,7 @@ model Event {
   rsvps             Rsvp[]
 
   @@index([editToken])
+  @@index([slug])
 }
 
 model CustomQuestion {
@@ -61,6 +64,7 @@ model Rsvp {
   guestName   String
   guestEmail  String?
   guestPhone  String?
+  dietaryRequirements String?
   response    RsvpResponse
   plusOneCount Int         @default(0)
   createdAt   DateTime     @default(now())
